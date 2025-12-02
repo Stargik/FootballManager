@@ -1,0 +1,12 @@
+namespace FootballManager.DAL.Models;
+
+public class PlayerData
+{
+    public string? PlayerLabel { get; set; }
+    public string? PlayerId { get; set; }
+    public string? CountryLabel { get; set; }
+    public string? PositionLabel { get; set; }
+    public DateTime? DateOfBirth { get; set; }
+    public string? ImageUrl { get; set; }
+    public string? TransfermarktId { get; set; }
+}

@@ -1,0 +1,36 @@
+using FootballManager.BLL.Interfaces;
+using FootballManager.BLL.Models;
+using Microsoft.AspNetCore.Mvc;
+
+namespace FootballManager.API.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class PlayersController : ControllerBase
+{
+    private readonly IPlayersService _playersService;
+
+    public PlayersController(IPlayersService playersService)
+    {
+        _playersService = playersService;
+    }
+
+    [HttpGet]
+    public async Task<ActionResult<IEnumerable<PlayerDto>>> GetPlayers(
+        [FromQuery] string? country = null,
+        [FromQuery] string? position = null,
+        [FromQuery] int? minAge = null,
+        [FromQuery] int? maxAge = null)
+    {
+        var filter = new PlayerFilterDto
+        {
+            Country = country,
+            Position = position,
+            MinAge = minAge,
+            MaxAge = maxAge
+        };
+
+        var players = await _playersService.GetPlayersAsync(filter);
+        return Ok(players);
+    }
+}

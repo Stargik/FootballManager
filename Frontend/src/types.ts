@@ -3,6 +3,8 @@ export interface PlayerFilter {
   position?: string;
   minAge?: number;
   maxAge?: number;
+  offset?: number;
+  limit?: number;
 }
 
 export interface Player {

@@ -20,14 +20,18 @@ public class PlayersController : ControllerBase
         [FromQuery] string? country = null,
         [FromQuery] string? position = null,
         [FromQuery] int? minAge = null,
-        [FromQuery] int? maxAge = null)
+        [FromQuery] int? maxAge = null,
+        [FromQuery] int offset = 0,
+        [FromQuery] int limit = 100)
     {
         var filter = new PlayerFilterDto
         {
             Country = country,
             Position = position,
             MinAge = minAge,
-            MaxAge = maxAge
+            MaxAge = maxAge,
+            Offset = offset,
+            Limit = limit
         };
 
         var players = await _playersService.GetPlayersAsync(filter);

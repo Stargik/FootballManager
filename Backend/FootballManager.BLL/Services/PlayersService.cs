@@ -21,7 +21,9 @@ public class PlayersService : IPlayersService
             Country = filter.Country,
             Position = filter.Position,
             MinAge = filter.MinAge,
-            MaxAge = filter.MaxAge
+            MaxAge = filter.MaxAge,
+            Offset = filter.Offset,
+            Limit = filter.Limit
         };
         var playerData = await _repository.GetPlayersAsync(dalFilter);
         

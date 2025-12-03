@@ -78,10 +78,12 @@ WHERE {
             }
         }
 
-        query += @"
-  SERVICE wikibase:label { bd:serviceParam wikibase:language ""en"". }
-}
-LIMIT 100";
+        query += $@"
+  SERVICE wikibase:label {{ bd:serviceParam wikibase:language ""en"". }}
+}}
+ORDER BY ?player
+LIMIT {filter.Limit}
+OFFSET {filter.Offset}";
 
         return query;
     }

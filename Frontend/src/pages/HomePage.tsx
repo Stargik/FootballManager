@@ -6,9 +6,18 @@ import { Player, PlayerFilter } from '../types'
 function HomePage() {
   const [players, setPlayers] = useState<Player[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [currentFilters, setCurrentFilters] = useState<PlayerFilter>({});
+  const [hasMore, setHasMore] = useState(true);
+  const LIMIT = 100;
 
-  const handleSearch = async (filters: PlayerFilter) => {
-    setLoading(true);
+  const fetchPlayers = async (filters: PlayerFilter, append: boolean = false) => {
+    if (append) {
+      setLoadingMore(true);
+    } else {
+      setLoading(true);
+    }
+
     try {
       const params = new URLSearchParams()
       if (filters.country){
@@ -22,18 +31,49 @@ function HomePage() {
       }
       if (filters.maxAge){
         params.append('maxAge', filters.maxAge.toString());
-      }      
+      }
+      if (filters.offset !== undefined){
+        params.append('offset', filters.offset.toString());
+      }
+      if (filters.limit !== undefined){
+        params.append('limit', filters.limit.toString());
+      }
+      
       const response = await fetch(`/api/players?${params.toString()}`)
       if (!response.ok) {
         throw new Error('Failed to fetch players')
       }
       const data: Player[] = await response.json();
-      setPlayers(data);
+      
+      if (append) {
+        setPlayers(prev => [...prev, ...data]);
+      } else {
+        setPlayers(data);
+      }
+      
+      setHasMore(data.length === LIMIT);
     } catch (error) {
-      setPlayers([]);
+      if (!append) {
+        setPlayers([]);
+      }
+      setHasMore(false);
     } finally {
       setLoading(false);
+      setLoadingMore(false);
     }
+  }
+
+  const handleSearch = async (filters: PlayerFilter) => {
+    const newFilters = { ...filters, offset: 0, limit: LIMIT };
+    setCurrentFilters(newFilters);
+    await fetchPlayers(newFilters, false);
+  }
+
+  const handleLoadMore = async () => {
+    const newOffset = players.length;
+    const newFilters = { ...currentFilters, offset: newOffset, limit: LIMIT };
+    setCurrentFilters(newFilters);
+    await fetchPlayers(newFilters, true);
   }
 
   return (
@@ -44,6 +84,18 @@ function HomePage() {
         </header>
         <PlayerSearch onSearch={handleSearch} loading={loading} />
         <PlayerList players={players} loading={loading} />
+        
+        {!loading && players.length > 0 && hasMore && (
+          <div className="mt-8 text-center">
+            <button
+              onClick={handleLoadMore}
+              disabled={loadingMore}
+              className="px-8 py-3 bg-black text-white font-medium rounded-md hover:bg-gray-800 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors shadow-md hover:shadow-lg"
+            >
+              Load more
+            </button>
+          </div>
+        )}
       </div>
     </div>
   )

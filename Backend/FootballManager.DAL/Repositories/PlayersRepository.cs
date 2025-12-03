@@ -32,12 +32,13 @@ public class PlayersRepository : IPlayersRepository
         int? maxBirthYear = filter.MinAge.HasValue ? DateTime.Now.Year - filter.MinAge.Value : null;
 
         var query = @"
-SELECT DISTINCT ?player ?playerLabel ?country ?countryLabel ?position ?positionLabel ?dateOfBirth ?image ?transfermarkt
+SELECT DISTINCT ?player ?playerLabel ?country ?countryLabel ?position ?positionLabel ?dateOfBirth ?dateOfDeath ?image ?transfermarkt
 WHERE {
   ?player wdt:P106 wd:Q937857.
   ?player wdt:P27 ?country.
   ?player wdt:P413 ?position.
   OPTIONAL { ?player wdt:P569 ?dateOfBirth. }
+  OPTIONAL { ?player wdt:P570 ?dateOfDeath. }
   OPTIONAL { ?player wdt:P18 ?image. }
   OPTIONAL { ?player wdt:P2446 ?transfermarkt. }
   ";
@@ -98,6 +99,7 @@ LIMIT 100";
                 CountryLabel = GetNodeValue(result, "countryLabel"),
                 PositionLabel = GetNodeValue(result, "positionLabel"),
                 DateOfBirth = ParseDate(GetNodeValue(result, "dateOfBirth")),
+                DateOfDeath = ParseDate(GetNodeValue(result, "dateOfDeath")),
                 ImageUrl = GetNodeValue(result, "image"),
                 TransfermarktId = GetNodeValue(result, "transfermarkt")
             };
@@ -107,8 +109,7 @@ LIMIT 100";
 
         return players;
     }
-
-    private string? GetNodeValue(SparqlResult result, string variableName)
+    private string? GetNodeValue(ISparqlResult result, string variableName)
     {
         if (result.HasValue(variableName))
         {
@@ -136,6 +137,105 @@ LIMIT 100";
             CultureInfo.InvariantCulture, DateTimeStyles.None, out var isoDate))
         {
             return isoDate;
+        }
+        return null;
+    }
+    public async Task<PlayerDetailData?> GetPlayerByIdAsync(string playerId)
+    {
+        var sparqlQuery = BuildPlayerDetailQuery(playerId);
+        var client = new SparqlQueryClient(_httpClient, new Uri(WikidataEndpoint));
+
+        var results = await client.QueryWithResultSetAsync(sparqlQuery);
+        
+        return ParsePlayerDetail(results, playerId);
+    }
+
+    private string BuildPlayerDetailQuery(string playerId)
+    {
+        var query = $@"
+SELECT DISTINCT ?player ?playerLabel ?country ?countryLabel ?position ?positionLabel 
+       ?dateOfBirth ?dateOfDeath ?image ?transfermarkt ?placeOfBirth ?placeOfBirthLabel ?height
+       ?club ?clubLabel ?startTime ?endTime
+WHERE {{
+  BIND(<{playerId}> AS ?player)
+  ?player wdt:P106 wd:Q937857.
+  OPTIONAL {{ ?player wdt:P27 ?country. }}
+  OPTIONAL {{ ?player wdt:P413 ?position. }}
+  OPTIONAL {{ ?player wdt:P569 ?dateOfBirth. }}
+  OPTIONAL {{ ?player wdt:P570 ?dateOfDeath. }}
+  OPTIONAL {{ ?player wdt:P18 ?image. }}
+  OPTIONAL {{ ?player wdt:P2446 ?transfermarkt. }}
+  OPTIONAL {{ ?player wdt:P19 ?placeOfBirth. }}
+  OPTIONAL {{ ?player wdt:P2048 ?height. }}
+  OPTIONAL {{
+    ?player p:P54 ?teamStatement.
+    ?teamStatement ps:P54 ?club.
+    OPTIONAL {{ ?teamStatement pq:P580 ?startTime. }}
+    OPTIONAL {{ ?teamStatement pq:P582 ?endTime. }}
+  }}
+  SERVICE wikibase:label {{ bd:serviceParam wikibase:language ""en"". }}
+}}";
+
+        return query;
+    }
+
+    private PlayerDetailData? ParsePlayerDetail(SparqlResultSet results, string playerId)
+    {
+        if (!results.Any())
+        {
+            return null;
+        }
+
+        var firstResult = results.First();
+        var playerDetail = new PlayerDetailData
+        {
+            PlayerId = playerId,
+            PlayerLabel = GetNodeValue(firstResult, "playerLabel"),
+            CountryLabel = GetNodeValue(firstResult, "countryLabel"),
+            PositionLabel = GetNodeValue(firstResult, "positionLabel"),
+            DateOfBirth = ParseDate(GetNodeValue(firstResult, "dateOfBirth")),
+            DateOfDeath = ParseDate(GetNodeValue(firstResult, "dateOfDeath")),
+            ImageUrl = GetNodeValue(firstResult, "image"),
+            TransfermarktId = GetNodeValue(firstResult, "transfermarkt"),
+            PlaceOfBirthLabel = GetNodeValue(firstResult, "placeOfBirthLabel"),
+            Height = ParseHeight(GetNodeValue(firstResult, "height"))
+        };
+
+        var clubHistory = new List<ClubHistoryData>();
+        foreach (var result in results)
+        {
+            var clubLabel = GetNodeValue(result, "clubLabel");
+            if (!string.IsNullOrEmpty(clubLabel))
+            {
+                var club = new ClubHistoryData
+                {
+                    ClubLabel = clubLabel,
+                    ClubId = GetNodeValue(result, "club"),
+                    StartDate = ParseDate(GetNodeValue(result, "startTime")),
+                    EndDate = ParseDate(GetNodeValue(result, "endTime"))
+                };
+                clubHistory.Add(club);
+            }
+        }
+
+        playerDetail.ClubHistory = clubHistory
+            .GroupBy(c => c.ClubLabel)
+            .Select(g => g.OrderByDescending(c => c.StartDate).First())
+            .OrderByDescending(c => c.StartDate ?? DateTime.MaxValue)
+            .ToList();
+
+        return playerDetail;
+    }
+
+    private int? ParseHeight(string? heightString)
+    {
+        if (string.IsNullOrEmpty(heightString))
+        {
+            return null;
+        }
+        if (int.TryParse(heightString, out var height))
+        {
+            return height;
         }
         return null;
     }

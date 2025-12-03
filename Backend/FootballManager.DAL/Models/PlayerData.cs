@@ -7,6 +7,7 @@ public class PlayerData
     public string? CountryLabel { get; set; }
     public string? PositionLabel { get; set; }
     public DateTime? DateOfBirth { get; set; }
+    public DateTime? DateOfDeath { get; set; }
     public string? ImageUrl { get; set; }
     public string? TransfermarktId { get; set; }
 }

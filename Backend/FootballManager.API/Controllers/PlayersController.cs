@@ -33,4 +33,17 @@ public class PlayersController : ControllerBase
         var players = await _playersService.GetPlayersAsync(filter);
         return Ok(players);
     }
+
+    [HttpGet("{id}")]
+    public async Task<ActionResult<PlayerDetailDto>> GetPlayerById(string id)
+    {
+        var player = await _playersService.GetPlayerByIdAsync(id);
+        
+        if (player == null)
+        {
+            return NotFound();
+        }
+
+        return Ok(player);
+    }
 }

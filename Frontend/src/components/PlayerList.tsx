@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { Player } from '../types'
 
 interface PlayerListProps {
@@ -66,11 +67,26 @@ function PlayerList({ players, loading }: PlayerListProps) {
                   <span>{player.position}</span>
                 </p>
               )}
-              {player.age !== null && player.age !== undefined && (
-                <p className="flex justify-between">
-                  <span className="font-medium">Age:</span>
-                  <span>{player.age}</span>
-                </p>
+              {!player.isAlive ? (
+                <>
+                  <p className="flex justify-between">
+                    <span className="font-medium">Status:</span>
+                    <span>Died</span>
+                  </p>
+                  {player.dateOfDeath && (
+                    <p className="flex justify-between">
+                      <span className="font-medium">Date of Death:</span>
+                      <span>{new Date(player.dateOfDeath).toLocaleDateString()}</span>
+                    </p>
+                  )}
+                </>
+              ) : (
+                player.age !== null && player.age !== undefined && (
+                  <p className="flex justify-between">
+                    <span className="font-medium">Age:</span>
+                    <span>{player.age}</span>
+                  </p>
+                )
               )}
               {player.dateOfBirth && (
                 <p className="flex justify-between">
@@ -78,32 +94,16 @@ function PlayerList({ players, loading }: PlayerListProps) {
                   <span>{new Date(player.dateOfBirth).toLocaleDateString()}</span>
                 </p>
               )}
-              <div className="mt-2 pt-2 border-t border-gray-300 space-y-1">
-                {player.wikidataUrl && (
-                  <p>
-                    <a 
-                      href={player.wikidataUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-xs underline hover:no-underline"
-                    >
-                      View on Wikidata
-                    </a>
-                  </p>
-                )}
-                {player.transfermarktUrl && (
-                  <p>
-                    <a 
-                      href={player.transfermarktUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-xs underline hover:no-underline"
-                    >
-                      View on Transfermarkt
-                    </a>
-                  </p>
-                )}
-              </div>
+              {player.wikidataId && (
+                <div className="mt-4">
+                  <Link 
+                    to={`/player/${player.wikidataId}`}
+                    className="block w-full px-4 py-2 bg-black text-white text-center font-medium rounded-md hover:bg-gray-800 transition-colors"
+                  >
+                    Read more
+                  </Link>
+                </div>
+              )}
             </div>
           </div>
         ))}
